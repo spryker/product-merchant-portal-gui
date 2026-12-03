@@ -586,6 +586,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\ProductAbstractFormExpanderPluginInterface>
      */
     protected function getProductAbstractFormExpanderPlugins(): array
@@ -621,6 +623,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<int, \Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\PriceProductMapperPluginInterface>
      */
     protected function getPriceProductMapperPlugins(): array
@@ -629,6 +633,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\ProductConcreteTableExpanderPluginInterface>
      */
     protected function getProductConcreteTableExpanderPlugins(): array
@@ -637,6 +643,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\PriceProductTableFilterPluginInterface>
      */
     protected function getPriceProductTableFilterPlugins(): array
@@ -654,6 +662,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\PriceProductAbstractTableConfigurationExpanderPluginInterface>
      */
     protected function getPriceProductAbstractTableConfigurationExpanderPlugins(): array
@@ -671,6 +681,8 @@ class ProductMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\ProductMerchantPortalGuiExtension\Dependency\Plugin\PriceProductConcreteTableConfigurationExpanderPluginInterface>
      */
     protected function getPriceProductConcreteTableConfigurationExpanderPlugins(): array

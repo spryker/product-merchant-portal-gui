@@ -7,6 +7,9 @@
 
 namespace Spryker\Zed\ProductMerchantPortalGui\Communication\Form\EventSubscriber;
 
+use ArrayObject;
+use Generated\Shared\Transfer\ProductAbstractTransfer;
+use Generated\Shared\Transfer\ProductConcreteTransfer;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -58,6 +61,8 @@ class ProductImageSetsEventSubscriber implements EventSubscriberInterface
      */
     protected const FIELD_ORIGINAL_INDEX = 'originalIndex';
 
+    protected const string FIELD_ID_PRODUCT_IMAGE = 'idProductImage';
+
     /**
      * @return array<string, string>
      */
@@ -76,7 +81,10 @@ class ProductImageSetsEventSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $frontImageSetsData = $product[static::FIELD_IMAGE_SETS_FRONT] ?? [];
+        $frontImageSetsData = $this->removeNotOwnedIds(
+            $product[static::FIELD_IMAGE_SETS_FRONT] ?? [],
+            $this->getStoredImageSetTransfers($event->getForm()->getData()),
+        );
 
         $newImageSets = $this->findNewImageSets($frontImageSetsData);
         $oldImageSets = $this->findOldImageSetsIndexedByOriginalIndex($frontImageSetsData);
@@ -87,6 +95,138 @@ class ProductImageSetsEventSubscriber implements EventSubscriberInterface
         $product[static::FIELD_IMAGE_SETS] = array_merge($oldImageSets, $newImageSets);
 
         $event->setData($product);
+    }
+
+    /**
+     * @return \ArrayObject<int, \Generated\Shared\Transfer\ProductImageSetTransfer>
+     */
+    protected function getStoredImageSetTransfers(mixed $productTransfer): ArrayObject
+    {
+        if ($productTransfer instanceof ProductAbstractTransfer || $productTransfer instanceof ProductConcreteTransfer) {
+            return $productTransfer->getImageSets();
+        }
+
+        return new ArrayObject();
+    }
+
+    /**
+     * @param array<mixed> $imageSetsFront
+     * @param \ArrayObject<int, \Generated\Shared\Transfer\ProductImageSetTransfer> $storedImageSetTransfers
+     *
+     * @return array<mixed>
+     */
+    protected function removeNotOwnedIds(array $imageSetsFront, ArrayObject $storedImageSetTransfers): array
+    {
+        $ownedImageSetIds = $this->getImageSetIds($storedImageSetTransfers);
+        $ownedImageIds = $this->getImageIds($storedImageSetTransfers);
+
+        foreach ($imageSetsFront as $localeIndex => $localeImageSets) {
+            if (!is_array($localeImageSets)) {
+                continue;
+            }
+
+            $imageSetsFront[$localeIndex] = $this->removeNotOwnedIdsFromLocaleImageSets($localeImageSets, $ownedImageSetIds, $ownedImageIds);
+        }
+
+        return $imageSetsFront;
+    }
+
+    /**
+     * @param array<mixed> $localeImageSets
+     * @param array<int, bool> $ownedImageSetIds
+     * @param array<int, bool> $ownedImageIds
+     *
+     * @return array<mixed>
+     */
+    protected function removeNotOwnedIdsFromLocaleImageSets(array $localeImageSets, array $ownedImageSetIds, array $ownedImageIds): array
+    {
+        foreach ($localeImageSets as $imageSetIndex => $imageSet) {
+            if (!is_array($imageSet)) {
+                continue;
+            }
+
+            $localeImageSets[$imageSetIndex] = $this->removeNotOwnedIdsFromImageSet($imageSet, $ownedImageSetIds, $ownedImageIds);
+        }
+
+        return $localeImageSets;
+    }
+
+    /**
+     * @param array<string, mixed> $imageSet
+     * @param array<int, bool> $ownedImageSetIds
+     * @param array<int, bool> $ownedImageIds
+     *
+     * @return array<string, mixed>
+     */
+    protected function removeNotOwnedIdsFromImageSet(array $imageSet, array $ownedImageSetIds, array $ownedImageIds): array
+    {
+        if (!$this->isOwnedId($imageSet[static::FIELD_ID_PRODUCT_IMAGE_SET] ?? null, $ownedImageSetIds)) {
+            unset($imageSet[static::FIELD_ID_PRODUCT_IMAGE_SET]);
+        }
+
+        if (!is_array($imageSet[static::FIELD_PRODUCT_IMAGES] ?? null)) {
+            return $imageSet;
+        }
+
+        foreach ($imageSet[static::FIELD_PRODUCT_IMAGES] as $imageIndex => $productImage) {
+            if (!is_array($productImage) || $this->isOwnedId($productImage[static::FIELD_ID_PRODUCT_IMAGE] ?? null, $ownedImageIds)) {
+                continue;
+            }
+
+            unset($imageSet[static::FIELD_PRODUCT_IMAGES][$imageIndex][static::FIELD_ID_PRODUCT_IMAGE]);
+        }
+
+        return $imageSet;
+    }
+
+    /**
+     * @param array<int, bool> $ownedIds
+     */
+    protected function isOwnedId(mixed $id, array $ownedIds): bool
+    {
+        if ($id === null || $id === '') {
+            return true;
+        }
+
+        return is_numeric($id) && isset($ownedIds[(int)$id]);
+    }
+
+    /**
+     * @param \ArrayObject<int, \Generated\Shared\Transfer\ProductImageSetTransfer> $productImageSetTransfers
+     *
+     * @return array<int, bool>
+     */
+    protected function getImageSetIds(ArrayObject $productImageSetTransfers): array
+    {
+        $imageSetIds = [];
+
+        foreach ($productImageSetTransfers as $productImageSetTransfer) {
+            $imageSetIds[(int)$productImageSetTransfer->getIdProductImageSet()] = true;
+        }
+
+        unset($imageSetIds[0]);
+
+        return $imageSetIds;
+    }
+
+    /**
+     * @param \ArrayObject<int, \Generated\Shared\Transfer\ProductImageSetTransfer> $productImageSetTransfers
+     *
+     * @return array<int, bool>
+     */
+    protected function getImageIds(ArrayObject $productImageSetTransfers): array
+    {
+        $imageIds = [];
+
+        foreach ($productImageSetTransfers as $productImageSetTransfer) {
+            foreach ($productImageSetTransfer->getProductImages() as $productImageTransfer) {
+                $imageIds[(int)$productImageTransfer->getIdProductImage()] = true;
+            }
+        }
+
+        unset($imageIds[0]);
+
+        return $imageIds;
     }
 
     /**

@@ -42,10 +42,14 @@
         "spryker/zed-ui": "^4.3.0"
     },
     "require-dev": {
+        "spryker/application": "*",
         "spryker/code-sniffer": "*",
         "spryker/container": "*",
+        "spryker/event-dispatcher": "*",
+        "spryker/form": "*",
         "spryker/propel": "*",
-        "spryker/testify": "*"
+        "spryker/testify": "*",
+        "spryker/validator": "*"
     },
     "autoload": {
         "psr-4": {
